@@ -1,154 +1,96 @@
-# Vibe Studio
+# CodeQuest
 
-A per-user workspace that turns a rough app idea into a build-ready kit for
-vibe coding: a structured spec, an ordered build plan, and a sequenced pack of
-prompts to paste into a coding agent. Projects are saved per account.
+A 30-day beginner Python course as one small app: a map of thirty days, one
+lesson a day, and a handful of checked quests each day. It follows the chapters
+of *Intro To Python Programming* by John Elder (Codemy.com) from environment
+setup through the math flashcard game.
 
-## Start and check
+**Zero third-party dependencies.** No framework, no bundler, no build step, no
+CDN fonts or icons, no analytics, no network requests at all. The page is plain
+HTML, CSS and classic scripts, and the two native shells are built from each
+operating system's own tooling.
+
+## Run it
 
 ```sh
-bun install
-bun run dev
-bun test
-bun run typecheck
-bun run build
+bun scripts/serve.ts          # http://127.0.0.1:4321
 ```
 
-Open the URL printed by Vite. The dev server runs the Worker with a local D1
-database. With no auth configuration on a loopback origin, one clearly labelled
-local preview identity is used; that fallback never applies on a hosted origin.
+Bun is the runtime Freebuff Desktop already ships; nothing is installed. You can
+also open `index.html` straight from the file system — the app deliberately uses
+classic `<script>` tags so `file://` works.
 
-## Generation: cloud or local
+Check the course data (structure, answer keys, no external URLs):
 
-Generation can run in two places, chosen in **Models**.
-
-**Cloud.** The Worker calls the Freebuff API
-(`https://freebuff.com/api/v1/paid`, OpenAI-compatible); the browser never sees
-the key. The allowlist and the `DAILY_LIMIT` per-UTC-day cap live in
-`src/worker/ai.ts`.
-
-- Locally: copy `.env.example` to `.env` and set `OPENAI_API_KEY`.
-- Published: set the same name in Sites → Secrets after the first deploy.
-
-**Local.** The browser talks straight to a model server on the user's own
-machine: Ollama (11434), LM Studio (1234), llama.cpp (8080), vLLM/LocalAI
-(8000), Jan (1337), GPT4All (4891), text-generation-webui (5000) and KoboldCpp
-(5001). Detection probes `127.0.0.1` and `localhost`, which is why it behaves
-the same on Windows, macOS and Linux — the browser doing the probing is the one
-running on that machine. A server on another port can be added by address.
-
-This has to happen in the browser: a deployed Worker cannot open
-`http://localhost`. The generated kit is then posted to
-`POST /api/projects/:id/kit` and stored, so ownership checks and persistence
-still go through the server. Local generation does not count against the cloud
-daily cap.
-
-Two things trip up local servers: CORS and origin. A page on
-`http://localhost` (development) and on `https://…` (published) may both call
-`http://127.0.0.1`, but the server must allow that page's origin — for Ollama
-set `OLLAMA_ORIGINS`, for LM Studio switch on CORS in its server settings.
-
-Without either engine the app still works — projects, the idea form, the plan
-checkboxes, stored prompts and export — and the generate buttons say why they
-are off.
-
-## Make it yours
-
-- `src/client/main.tsx` — the React interface: projects, the tabbed workspace,
-  the Models screen, the safe Markdown renderer and the export view.
-- `src/client/local-llm.ts` — local server detection and browser-side calls.
-- `src/client/style.css` — colours, typography and spacing.
-- `src/worker/app.ts` — the private API, ownership checks and the Markdown
-  export.
-- `src/worker/ai.ts` — cloud transport and the model allowlist.
-- `src/shared/kit.ts` — the prompts and reply normalisation, shared so a local
-  model writes a kit shaped exactly like a cloud one.
-- `src/shared/strata.ts` — the layered draft/critique/revise loop.
-- `src/shared/agents.ts` — the agent instruction files.
-- `src/worker/auth.ts` — Sign in with Freebuff and the local preview identity.
-- `src/worker/db.ts` — the D1 schema (`projects`, `artifacts`, `tasks`,
-  `prompts`, `usage`) and row mapping.
-- `src/shared/types.ts` — API types shared by browser and server.
-
-Every query binds parameters and scopes ownership by the authenticated user's
-`sub`; a project id from the client never decides who may read it. Spec,
-plan and prompt rows are replaced wholesale on regeneration, so a rewrite
-never duplicates entries. Schema initialization is idempotent; append
-migrations deliberately as the app grows.
-
-## Strata: layered generation
-
-Generation is not one shot. `src/shared/strata.ts` runs it in layers:
-
-```
-draft → critique → revise → critique → revise …
+```sh
+bun content/validate.ts
 ```
 
-- **draft** asks for the artifact once.
-- **critique** asks a strict reviewer for at most six concrete issues, as JSON.
-- **revise** asks for the whole artifact again with only those issues fixed.
+## Build the apps
 
-The loop repeats up to `MAX_LOOPS` (3) and **stops early** when a critique comes
-back empty, so a clean draft costs one extra call instead of a full pass.
+**macOS** — built and verified on this machine:
 
-A control in the project header sets loops per run (0–3, remembered per browser;
-dafault 1). It applies to both engines, because the pipeline is shared and only
-the `Chat` transport differs — `src/worker/ai.ts` for the cloud, `localChat()`
-in `src/client/local-llm.ts` for a model on this machine.
+```sh
+./native/macos/build.sh
+```
 
-Cost matters: on the cloud engine every model call spends the owner's key, so
-extra passes are charged against `DAILY_LIMIT` too — a kit with two loops is up
-to seven calls. Local runs spend the user's own compute and never touch the cap.
+Produces `dist-native/CodeQuest.app` and `dist-native/CodeQuest-macOS.zip`
+(universal arm64 + x86_64, ad-hoc signed, own icon). It is not notarised, so the
+first launch needs right-click → Open. A Developer ID certificate would remove
+that step.
 
-Every run returns its stage log (`strata` in the response) and the project
-header shows it, so you can see what the critique actually flagged and whether
-the loop stopped because it was clean.
+**Windows** — authored here, never compiled here (this machine has no .NET,
+MSVC or wine):
 
-## Agent deployments
+```powershell
+powershell -ExecutionPolicy Bypass -File native\windows\build.ps1
+```
 
-The **Agents** tab renders the same kit as the instruction file each coding
-agent already reads, built by `src/shared/agents.ts`:
+That needs the .NET 8 SDK on a Windows machine and produces
+`dist-native\windows\CodeQuest.exe` plus its `web\` folder. The only package is
+`Microsoft.Web.WebView2`, the official wrapper for the runtime that ships with
+Windows 10/11.
 
-| Target | Path |
-| --- | --- |
-| `AGENTS.md` | repo root — Codebuff, Codex and similar |
-| `CLAUDE.md` | repo root — Claude Code |
-| Cursor rule | `.cursor/rules/vibe-studio.mdc` |
-| Copilot | `.github/copilot-instructions.md` |
-| Single brief | `BUILD-PROMPT.md` |
+If you would rather not install anything, `native/windows/CodeQuest.cmd` opens
+the same bundled course in an Edge app window — no build step, Edge being
+preinstalled on Windows 10/11.
 
-Each file carries the idea, the spec, the build order and the step prompts, plus
-working rules: stay inside the spec, verify every step, one commit per item.
-Copy it or download it — nothing is written to a remote service.
+## How it is put together
 
-## Publish with Freebuff
+```
+index.html              the shell (classic scripts, no module loader)
+app.js                  routing, rendering, quest checking, progress, highlighting
+style.css               one theme, system fonts, inline SVG
+content/week1..4.js     the 30 days, as plain data
+content/validate.ts     checks the data; run before shipping a content change
+scripts/serve.ts        loopback preview server
+native/macos/           Swift + WKWebView shell and build script
+native/windows/         WinForms + WebView2 project, publish script, .cmd launcher
+```
 
-When the user requests publishing, use the Publish button, or Sites tools:
+- **Routing** is hash-based: `#/`, `#/day/12`, `#/certificate`, `#/settings`, `#/about`.
+- **Quests** are checked in the page by comparing answers, never by running
+  Python. Seven types: choose one, fill the gaps, write the line, put in order,
+  predict the output, fix the bug, and build it (a self-marked checklist).
+- **Comparison** ignores spacing, quote style, capitalisation and comments, so
+  `print("Hi")` and `print('hi')  # greet` both pass where either is accepted.
+- **Progress** is `{version, xp, streak, lastPlayed, name, days}` in
+  `localStorage`, keyed per day and per quest. If storage is blocked the app
+  keeps working in memory and tells you to export.
+- **XP**: 10 per quest, 50 extra for each boss day. Level = floor(XP / 100) + 1.
+- **Offline**: no fetch, no fonts, no images from anywhere. The Mac bundle and
+  the Windows build copy the same four files plus `content/`.
 
-1. Create/inspect the site and target preview first.
-2. Enable Sign in with Freebuff using `sites_enable_auth`. For local login
-   testing, supply the dev server's loopback origin and use only the returned
-   development configuration locally. Never invent or reuse a client ID.
-3. Provision Sites database storage as `DB` using `sites_add_storage`.
-4. Deploy with `sites_deploy` and `deploy.json`. Sites injects the reserved
-   `FREEBUFF_CLIENT_ID`, `FREEBUFF_ISSUER` and `APP_ORIGIN` bindings.
-5. Set `OPENAI_API_KEY` in Sites → Secrets so generation works.
+## Adding or changing a lesson
 
-Read `node_modules/@freebuff/auth/AGENTS.md` before changing sign-in. The SDK
-wraps requests before API/static fallbacks and forwards refreshed session
-cookies. Never derive the canonical origin from a request Host. Private routes
-authenticate every request, key records by `sub`, reject foreign-origin
-mutations and return private/no-store responses.
+Read `AGENTS.md` — it documents the day/quest shape, the rules the validator
+enforces, and the zero-dependency constraints. `bun content/validate.ts` must
+pass.
 
-## Verify before publishing
+## Credits
 
-`bun test` uses a real local D1 database through Miniflare to verify CRUD,
-generation, two-user isolation, signed-out refusals, origin checks and
-validation. Test identities and a fake AI client are injected into the app
-factory only; the shipped Worker always uses the SDK and the real API.
-
-Also test the built Worker in workerd with its assets/bindings, then verify
-actual Freebuff sign-in, callback, refresh and sign-out in a browser plus two
-real accounts' isolation. Unit identities and a successful redirect do not
-prove the hosted login flow works. Publishing and real-account checks require
-the owner's authorization and setup.
+The curriculum follows *Intro To Python Programming* by John Elder
+(Codemy.com), and the short code examples come from that book. The teaching
+notes are written for this app. This is an independent study aid, not published
+by or affiliated with Codemy.com. The book's own website and course are worth
+your money if you like the material.

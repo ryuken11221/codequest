@@ -3,14 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Vibe Studio turns a rough app idea into a spec, a build plan and a prompt pack for your coding agent."
+      content="CodeQuest is a 30-day beginner Python course: one lesson and a handful of checked quests each day."
     />
-    <title>Vibe Studio</title>
+    <title>CodeQuest — 30 days of Python</title>
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/client/main.tsx"></script>
+    <a class="skip" href="#main">Skip to content</a>
+    <div id="app">
+      <header id="topbar" class="topbar"></header>
+      <main id="main" class="wrap" tabindex="-1">
+        <noscript>
+          <p class="card">
+            CodeQuest runs entirely in this page, so it needs JavaScript
+            switched on. Nothing is sent anywhere.
+          </p>
+        </noscript>
+      </main>
+      <footer class="footer wrap">
+        <p>
+          CodeQuest · lessons follow <em>Intro To Python Programming</em> by John
+          Elder (Codemy.com) · no accounts, no trackers, no third-party code.
+        </p>
+        <p><a href="#/about">About this course</a></p>
+      </footer>
+    </div>
+    <script src="content/week1.js"></script>
+    <script src="content/week2.js"></script>
+    <script src="content/week3.js"></script>
+    <script src="content/week4.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

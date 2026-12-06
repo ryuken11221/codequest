@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    CodeQuest for Windows: WinForms shell around the same bundled course.
+
+    The only package is Microsoft.Web.WebView2, the official wrapper for the
+    WebView2 runtime that ships with Windows 10/11. Everything else is .NET.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CodeQuest</AssemblyName>
+    <RootNamespace>CodeQuest</RootNamespace>
+    <Product>CodeQuest</Product>
+    <AssemblyTitle>CodeQuest</AssemblyTitle>
+    <Company>CodeQuest</Company>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+
+  <!-- The course files are copied next to the executable, into web/. -->
+  <ItemGroup>
+    <Content Include="..\..\index.html" Link="web\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app.js" Link="web\app.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\style.css" Link="web\style.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\content\week1.js" Link="web\content\week1.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\content\week2.js" Link="web\content\week2.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\content\week3.js" Link="web\content\week3.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\content\week4.js" Link="web\content\week4.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
